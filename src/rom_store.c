@@ -53,3 +53,8 @@ bool rom_store_load(mac_model_t model, uint8_t *buf, uint32_t *size, const char 
     *name = mac_rom_identify(buf, *size, NULL);
     return true;
 }
+
+const char *rom_store_source(void)
+{
+    return "the data folder";
+}

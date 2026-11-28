@@ -20,7 +20,7 @@ endif()
 
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../sdlemu" sdlemu)
 
-file(GLOB MAC_SOURCES "${ESP32MAC3_DIR}/components/mac3/*.c")
+file(GLOB MAC_SOURCES CONFIGURE_DEPENDS "${ESP32MAC3_DIR}/components/mac3/*.c")
 add_executable(sdlmac3
     src/main.c
     src/settings.c
@@ -30,9 +30,20 @@ target_include_directories(sdlmac3 PRIVATE
     src
     "${ESP32MAC3_DIR}/components/mac3/include"
     "${ESP32MAC3_DIR}/components/mac3")
-# The 68030 with its MMU, as esp32mac3's CONFIG_M68K_68030
-target_compile_definitions(sdlmac3 PRIVATE M68K_68030)
+# The 68030 with its MMU, as esp32mac3's CONFIG_M68K_68030; no bus errors
+# (CONFIG_M68K_NO_BUS_ERRORS: the Macs never raise one, MMU faults are only
+# logged), so no copy of the 16 registers before every instruction
+target_compile_definitions(sdlmac3 PRIVATE M68K_68030 M68K_NO_BUS_ERRORS)
 sdlemu_add_cores(sdlmac3 musashi diskspace)
+# The 68030's opcode fetch through a page pointer: Musashi's
+# m68k_read_instr_16 hook (mac_fetch.h), given to its sources as esp32mac3's
+# CMakeLists.txt does
+set(MUSASHI_DIR "${ESP32EMU_DIR}/components/musashi")
+set_property(SOURCE "${MUSASHI_DIR}/musashi/m68kcpu.c" "${MUSASHI_DIR}/musashi/m68kdasm.c"
+                    "${MUSASHI_DIR}/musashi/softfloat/softfloat.c" "${MUSASHI_DIR}/generated/m68kops.c"
+                    "${MUSASHI_DIR}/m68k_dbg.c"
+             TARGET_DIRECTORY sdlmac3 APPEND PROPERTY
+             COMPILE_OPTIONS "-include" "${ESP32MAC3_DIR}/components/mac3/mac_fetch.h")
 # The web page's converters: StuffIt, Compact Pro, BinHex, MacBinary to HFS
 # images (esp32mac3's main/web/macfiles.js, LGPL: its COPYING.LGPL)
 sdlemu_embed(sdlmac3 "${ESP32MAC3_DIR}/main/web/macfiles.js" macfiles_js)
