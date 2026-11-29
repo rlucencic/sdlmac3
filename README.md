@@ -46,7 +46,8 @@ It belongs to the SDL desktop family of the ESP32 emulators:
 [sdlmac2](https://github.com/rlucencic/sdlmac2) (Macintosh LC and II),
 [sdlarc](https://github.com/rlucencic/sdlarc) (Acorn Archimedes),
 [sdlami](https://github.com/rlucencic/sdlami) (Amiga 500, 2000, 600, 1200),
-[sdlql](https://github.com/rlucencic/sdlql) (Sinclair QL).
+[sdlql](https://github.com/rlucencic/sdlql) (Sinclair QL),
+[sdlelectron](https://github.com/rlucencic/sdlelectron) (Acorn Electron).
 
 ## Features
 
