@@ -27,7 +27,9 @@ Keep `src/main.c` in step with esp32mac3's `main/main.c`.
 ```
 
 Console: the runtime's (`h`) and esp32mac3's: `k <hex>`, `K <hex> 0|1`,
-`m <dx> <dy> <btn>`, `P <x> <y> <btn>`, `R <model> <MB> [m]`, `n`.
+`m <dx> <dy> <btn>`, `P <x> <y> <btn>`, `R <model> <MB> [m]`, `n`, `T <text>`
+type (`\n` Return; the US layout's keys, each once the Mac has taken the
+last).
 
 Checked on the Pi (2026-11-15, headless): the LC III (8 MB) at 100%, its
 68030 at its 25 MHz with ~18% of a core, and the LC II (8 MB, ~6%), each to
