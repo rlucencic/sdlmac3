@@ -167,7 +167,9 @@ Images live in `~/sdlemu/mac/` (sdlmac's and sdlmac2's too), settings in
 **Keyboard**: by position, as on Apple's Extended Keyboard (US). Command is
 the Windows/⌘ key, Option is Alt, Control is Ctrl; Backspace is Delete,
 Delete is the forward delete, Insert is Help, Num Lock is Clear; F1-F15,
-Home, End, Page Up and Page Down and the keypad as themselves.
+Home, End, Page Up and Page Down and the keypad as themselves. A gamepad
+gives keys: the d-pad or the left stick the arrow keys, A and X Space, B
+and Y Return, Start Return, Back Esc.
 
 ## How it works
 
