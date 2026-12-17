@@ -36,3 +36,9 @@ Checked on the Pi (2026-11-15, headless): the LC III (8 MB) at 100%, its
 the disk icon asking for a system disk (~25 s: the memory test). Not yet:
 Mac OS from a disk (none here), the window by hand, sound heard, the
 mouse, 20 MB.
+
+Checked on the Pi (2026-12-17, headless, after esp32emu's Musashi patch
+0032 and esp32mac3's `m68k_set_fpu(2)`): System 7.5.5 (a copy of the
+Pi's `SYSTEM_755_50MB.dsk`) to the Finder on the LC III and the LC II,
+8 MB each, 100%, the emulation 12% and 3% of a core; built with no
+warnings there and on the Linux PC.
