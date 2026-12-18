@@ -6,7 +6,7 @@
 # The Mac itself is esp32mac3's (../esp32mac3/components/mac3, platform
 # independent), the runtime sdlemu's (../sdlemu), the 68030 with its MMU (Musashi)
 # esp32emu's (../esp32emu): all four cloned side by side.
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 project(sdlmac3 C)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -43,11 +43,12 @@ set_property(SOURCE "${MUSASHI_DIR}/musashi/m68kcpu.c" "${MUSASHI_DIR}/musashi/m
                     "${MUSASHI_DIR}/musashi/softfloat/softfloat.c" "${MUSASHI_DIR}/generated/m68kops.c"
                     "${MUSASHI_DIR}/m68k_dbg.c"
              TARGET_DIRECTORY sdlmac3 APPEND PROPERTY
-             COMPILE_OPTIONS "-include" "${ESP32MAC3_DIR}/components/mac3/mac_fetch.h")
+             COMPILE_OPTIONS "${SDLEMU_FORCE_INCLUDE}" "${ESP32MAC3_DIR}/components/mac3/mac_fetch.h")
 # The web page's converters: StuffIt, Compact Pro, BinHex, MacBinary to HFS
 # images (esp32mac3's main/web/macfiles.js, LGPL: its COPYING.LGPL)
 sdlemu_embed(sdlmac3 "${ESP32MAC3_DIR}/main/web/macfiles.js" macfiles_js)
 target_link_libraries(sdlmac3 PRIVATE sdlemu)
-target_compile_options(sdlmac3 PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-unused-result)
+sdlemu_runtime_dlls(sdlmac3)
+sdlemu_warnings(sdlmac3 -Wno-unused-result)
 
 install(TARGETS sdlmac3)
