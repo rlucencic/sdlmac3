@@ -30,10 +30,9 @@ target_include_directories(sdlmac3 PRIVATE
     src
     "${ESP32MAC3_DIR}/components/mac3/include"
     "${ESP32MAC3_DIR}/components/mac3")
-# The 68030 with its MMU, as esp32mac3's CONFIG_M68K_68030; no bus errors
-# (CONFIG_M68K_NO_BUS_ERRORS: the Macs never raise one, MMU faults are only
-# logged), so no copy of the 16 registers before every instruction
-target_compile_definitions(sdlmac3 PRIVATE M68K_68030 M68K_NO_BUS_ERRORS)
+# The 68030 with its MMU, as esp32mac3's CONFIG_M68K_68030; bus errors enabled
+# on desktop so 68030 MMU faults deliver Format $A frames (for Virtual Memory)
+target_compile_definitions(sdlmac3 PRIVATE M68K_68030)
 sdlemu_add_cores(sdlmac3 musashi diskspace)
 # The 68030's opcode fetch through a page pointer: Musashi's
 # m68k_read_instr_16 hook (mac_fetch.h), given to its sources as esp32mac3's
