@@ -12,6 +12,10 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include "emu/log.h"
 #include "emu/console.h"
 #include "emu/emu.h"
@@ -102,10 +106,81 @@ static void every_second(void)
     }
 }
 
+/* ---- LocalTalk / AppleTalk (LLAP over UDP, default 127.0.0.1:2336; MAC3_LT_PORT / MAC3_LT_PEER) ---- */
+static int s_lt_fd = -1;
+static struct sockaddr_in s_lt_peer;
+static bool s_lt_opened;
+
+static void lt_open(void)
+{
+    if (s_lt_opened) {
+        return;
+    }
+    s_lt_opened = true;
+    int port = 2336, peer_port = 2336;
+    const char *env_port = getenv("MAC3_LT_PORT");
+    if (env_port && atoi(env_port) > 0) {
+        port = atoi(env_port);
+    }
+    char peer_host[64] = "127.0.0.1";
+    const char *env_peer = getenv("MAC3_LT_PEER");
+    if (env_peer && *env_peer) {
+        const char *colon = strchr(env_peer, ':');
+        if (colon) {
+            size_t len = (size_t)(colon - env_peer);
+            if (len < sizeof(peer_host)) {
+                memcpy(peer_host, env_peer, len);
+                peer_host[len] = '\0';
+            }
+            if (atoi(colon + 1) > 0) {
+                peer_port = atoi(colon + 1);
+            }
+        } else {
+            snprintf(peer_host, sizeof(peer_host), "%s", env_peer);
+        }
+    }
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) {
+        return;
+    }
+    int reuse = 1;
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+    int fl = fcntl(fd, F_GETFL, 0);
+    if (fl >= 0) {
+        fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+    }
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_port = htons((uint16_t)port);
+    if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+        close(fd);
+        return;
+    }
+    memset(&s_lt_peer, 0, sizeof(s_lt_peer));
+    s_lt_peer.sin_family = AF_INET;
+    s_lt_peer.sin_port = htons((uint16_t)peer_port);
+    inet_pton(AF_INET, peer_host, &s_lt_peer.sin_addr);
+    s_lt_fd = fd;
+}
+
+static void lt_tx(const uint8_t *frame, int len)
+{
+    if (s_lt_fd >= 0 && frame && len >= 3) {
+        (void)sendto(s_lt_fd, frame, (size_t)len, 0, (const struct sockaddr *)&s_lt_peer, sizeof(s_lt_peer));
+    }
+}
+
 /* (and at the end) */
-static void shutdown(void)
+static void on_shutdown(void)
 {
     every_second();
+    if (s_lt_fd >= 0) {
+        close(s_lt_fd);
+        s_lt_fd = -1;
+    }
+    s_lt_opened = false;
 }
 
 static void disk_ejected(int drive)
@@ -148,6 +223,7 @@ static bool start(void)
     s_cfg.pram = s_pram;
     s_cfg.pram_changed = pram_changed;
     s_cfg.disk_ejected = disk_ejected;
+    s_cfg.localtalk_tx = lt_tx;
     if (!mac_init(&s_cfg)) {
         emu_set_message("The ROM could not be prepared: see the log.");
         return false;
@@ -174,6 +250,14 @@ static int64_t now_us(void)
 
 static void run_frame(void)
 {
+    lt_open();
+    if (s_lt_fd >= 0) {
+        uint8_t buf[608];
+        ssize_t n = recvfrom(s_lt_fd, buf, sizeof(buf), 0, NULL, NULL);
+        if (n >= 3) {
+            mac_localtalk_receive(buf, (int)n);
+        }
+    }
     int64_t start = now_us();
     mac_run_frame();
     int64_t used = now_us() - start;
@@ -602,6 +686,7 @@ static void status_rows(emu_json_t *j)
     emu_json_row(j, "Egret", text);
     emu_json_row(j, "Disks", "Three drives, a driver in .Sony's place: images of any size (HFS, HFS+, MFS); no "
                  "SCSI or floppy hardware");
+    emu_json_row(j, "Network", "LocalTalk / AppleTalk: SCC B SDLC over UDP 2336");
 }
 
 static void status(emu_json_t *j, int section)
@@ -754,7 +839,7 @@ static const emu_machine_t machine = {
     .console_command = console_command,
     .typing = mac_typing,
     .every_second = every_second,
-    .shutdown = shutdown,
+    .shutdown = on_shutdown,
 };
 
 int main(int argc, char **argv)
