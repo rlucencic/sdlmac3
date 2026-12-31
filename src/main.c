@@ -12,10 +12,12 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#ifndef _WIN32
 #include <fcntl.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#endif
 #include "emu/log.h"
 #include "emu/console.h"
 #include "emu/emu.h"
@@ -107,6 +109,7 @@ static void every_second(void)
 }
 
 /* ---- LocalTalk / AppleTalk (LLAP over UDP, default 127.0.0.1:2336; MAC3_LT_PORT / MAC3_LT_PEER) ---- */
+#ifndef _WIN32
 static int s_lt_fd = -1;
 static struct sockaddr_in s_lt_peer;
 static bool s_lt_opened;
@@ -172,15 +175,37 @@ static void lt_tx(const uint8_t *frame, int len)
     }
 }
 
-/* (and at the end) */
-static void on_shutdown(void)
+static void lt_poll(void)
 {
-    every_second();
+    lt_open();
+    if (s_lt_fd >= 0) {
+        uint8_t buf[608];
+        ssize_t n = recvfrom(s_lt_fd, buf, sizeof(buf), 0, NULL, NULL);
+        if (n >= 3) {
+            mac_localtalk_receive(buf, (int)n);
+        }
+    }
+}
+
+static void lt_close(void)
+{
     if (s_lt_fd >= 0) {
         close(s_lt_fd);
         s_lt_fd = -1;
     }
     s_lt_opened = false;
+}
+#else
+static void lt_tx(const uint8_t *frame, int len) { (void)frame; (void)len; }
+static void lt_poll(void) {}
+static void lt_close(void) {}
+#endif
+
+/* (and at the end) */
+static void on_shutdown(void)
+{
+    every_second();
+    lt_close();
 }
 
 static void disk_ejected(int drive)
@@ -250,14 +275,7 @@ static int64_t now_us(void)
 
 static void run_frame(void)
 {
-    lt_open();
-    if (s_lt_fd >= 0) {
-        uint8_t buf[608];
-        ssize_t n = recvfrom(s_lt_fd, buf, sizeof(buf), 0, NULL, NULL);
-        if (n >= 3) {
-            mac_localtalk_receive(buf, (int)n);
-        }
-    }
+    lt_poll();
     int64_t start = now_us();
     mac_run_frame();
     int64_t used = now_us() - start;
